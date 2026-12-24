@@ -1,0 +1,35 @@
+name: LaTeX compile check
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compile thesis with XeLaTeX and Biber
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: main.tex
+          texlive_version: 2025
+          latexmk_use_xelatex: true
+          # Linux 容器没有模板使用的 Windows 字体。复制项目后只在副本中
+          # 替换字体，并在副本目录编译，避免当前目录的原类文件优先被加载。
+          pre_compile: |
+            build_dir="$(mktemp -d)"
+            cp -a . "$build_dir/project"
+            sed -e 's/Times New Roman/TeX Gyre Termes/g' \
+                -e 's/SimSun/FandolSong-Regular/g' \
+                -e 's/SimHei/FandolHei-Regular/g' \
+                -e 's/STXinwei/FandolSong-Regular/g' \
+                "$build_dir/project/csuthesis.cls" > "$build_dir/csuthesis.cls"
+            mv "$build_dir/csuthesis.cls" "$build_dir/project/csuthesis.cls"
+            cd "$build_dir/project"
